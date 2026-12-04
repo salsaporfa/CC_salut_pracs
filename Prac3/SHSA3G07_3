@@ -1,0 +1,559 @@
+\documentclass[10pt,a4paper,twoside]{article}
+\linespread{1.1}
+\raggedbottom
+%paquetes
+\usepackage[utf8]{inputenc}
+\usepackage{amsfonts}
+\usepackage[nottoc,numbib]{tocbibind}
+\usepackage{hyperref}
+\usepackage[hang,footnotesize,bf]{caption}
+\usepackage{amsmath}
+\usepackage[left=2.5cm,top=3cm,bottom=3cm,right=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{authblk}
+\usepackage[margin=10pt,font=small,labelfont=bf]{caption}
+\usepackage[normalem]{ulem}
+\usepackage{bbold}
+\usepackage{hyperref}
+\usepackage[super]{natbib}
+\usepackage{enumitem}
+\usepackage{float}
+
+
+%new_commands
+\newcommand{\R}{\textsf{R}}
+\newcommand{\Rpackage}[1]{\textsf{#1}}
+\newcommand{\Robject}[1]{\texttt{#1}}
+
+% Las librerías que hacen falta por ahora
+
+<<libraries, echo=FALSE, message=FALSE>>=
+library(knitr)
+library(highlight)  # to highlight R output
+library(xtable)     # to create nice LaTeX tables
+library(epitools)
+library(mice)
+library(miclust)
+@
+
+<<setting, include=FALSE, purl=FALSE>>= 
+options( width = 90, scipen = 4 ) 
+opts_chunk$set( echo = FALSE, eval = TRUE, message = TRUE, warning = TRUE, size = "footnotesize", cache = TRUE, prompt = TRUE) 
+@
+
+\begin{document}
+
+\begin{titlepage}
+  \begin{center}
+    \vspace*{4cm}
+    \textbf{\Huge Statistics in Health Sciences}
+    \vspace{4em}\\
+    \textbf{\huge \underline{Assignment 3}} \\[1em]
+    \large{Linear regression models with transformed variables}\\
+    [1em]
+    \textbf{G07}\\
+    Jordi Ye, NIU: 1751973\\
+    Xavier Gaseni Piñol, NIU: 1753108\\
+    Alejandro Cabezas Bamba, NIU: 1749626\\
+    Xinyu Lou, NIU: 1635130\\
+    \textbf{Finish date:} 25/11/2026
+    \vfill
+  \end{center}
+\end{titlepage}
+
+\tableofcontents
+
+\tableofcontents
+
+\newpage
+\section{Introduction}
+\label{sec:introduction}
+The aim of this assignment is to fit linear regression models with transformed variables and interpret the fitted models in the original space of the variables. Data modeling will be performed using the R package tlm. You will apply the methods in two independent data modeling problems, which are introduced in sections \ref{sec:head} and \ref{sec:modeling}, respectively.
+
+
+\section{Head circumference growth in children}
+\label{sec:head}
+
+In this data analysis problem, our aim is to model and interpret the relationship between standards\footnotemark of head circumference, in girls and boys, and age, from birth to 5 years. You will work with data provided by the World Health Organization (WHO).
+
+\footnotetext{A kind of population average.}
+\subsection{Data}
+
+You will work with data on standards for head circumference in girls and boys from birth to 5 years, according to data provided by the WHO. The data files of interest are \texttt{hcfa-girls-0-5-zscores.xlsx} and
+\texttt{hcfa-boys-0-5-zscores.xlsx}, for girls and boys, respectively, which can be downloaded from
+\url{https://www.who.int/tools/child-growth-standards/standards/head-circumference-for-age}. To download these files, go to the section "Tables", subsections
+"z-scores: girls" and "z-scores: boys", and then download the Excel files under the labels "Girls table- Head circumference for age: Birth to 5 years (z-scores)" and "Boys table- Head circumference for age: Birth to 5 years (z-scores)". In each of the two \texttt{xlsx} files, the variables of interest are the child
+age in months, \texttt{Month}, and the mean\footnotemark head circumference in cm,
+\texttt{M}. Once you have downloaded the \texttt{xlsx} files: 
+\begin{enumerate}
+    \item Read each of the xlsx files into a data.frame. \textbf{Hint}: You can use the \texttt{read xlsx()} function in the R package \texttt{readxl}.
+    \item Merge the two \textit{data.frames} in a single one, including three columns: age, head circumference for girls and head circumference for boys.
+    \item Exclude data at birth (i.e., at month 0).
+    \item Relabel the columns of the final \textit{data.frame} properly
+\end{enumerate}
+
+<<data_loading, echo=TRUE>>=
+library(readxl)
+girls_head <- read_xlsx("hcfa-girls-0-5-zscores.xlsx") #We read the xlsx
+boys_head <- read_xlsx("hcfa-boys-0-5-zscores.xlsx")
+head(girls_head) #Let's check the first 5 rows from each data.frame and make sure it has been imported correctly
+head(boys_head)
+str(girls_head) #Let's check the structure of the data.frame and then pinpoint our desired variables
+str(boys_head)
+#No need to change anything as they're all numerical.
+
+#Since we don't need ALL the variables, we make a subset from both of the ones we want, in this case: Month and M (Median of head circumference for both genders)
+
+girls <- girls_head[, c("Month", "M")]
+boys <- boys_head[, c("Month", "M")]
+
+#Let's change the names of the columns accordingly
+names(girls) <- c("Month", "Head Circumference F")
+names(boys) <- c("Month", "Head Circumference M")
+
+head(girls)
+head(boys)
+
+#We use "merge" to blend both data.frames into one and name it "data"
+data <- merge(girls, boys, by = "Month")
+head(data)
+
+#We take away all the observations that are observed on Month "0"
+data <- data[data$Month != 0, ]
+
+#Final observation of the data.
+head(data)
+str(data)
+@
+
+
+\subsection{Data visualization}
+In this section, you will graphically explore the relationship between head circumference and age. First, you will create and show a figure and then, you will be asked for an
+interpretation.
+
+
+\subsubsection{Plot design}
+Create a graphical visualization of the data, named Figure 1, as follows:
+\begin{enumerate}
+    \item Figure 1 must include two plots, one of them on the left and another on the right.
+    \textbf{Hint:} Use \texttt{par(mfrow = c(1, 2), $\ldots$)}.
+    \item Both plots must represent age (in months) in the horizontal axis and head circumference (in cm) in the vertical axis.
+    \item In each of the two plots, represent girls and boys all together, using different colors and symbols to distinguish sexes. Include a legend in the plot to identify sexes.
+    \item The plot on the right must represent the age in logarithmic scale but its labels values must be shown in the natural scale (i.e in months instead of in logarithm of months, which would not make sense).
+    \textbf{Hint:} Use \texttt{plot(log = "x", $\ldots$)}.
+    \item For the sake of comparability, both plots must show the same labels values for the vertical axis. For the horizontal axis, left plot must show labels values in arithmetic progression (e.g., 0, 10, 20, 30, $\ldots$ ), while right plot must show labels values in geometric progression of ratio 2 (e.g., 1, 2, 4, 8, $\ldots$ ). Your code should not depend on data values (e.g., if values of head circumference or age in the data set change, axes labels values should update automatically).
+    \textbf{Hint:} Use, if needed,
+    \item Figure 1 must show a single title shared by the two plots, instead of a \texttt{main} for each plot. 
+    \textbf{Hint:} Use
+\end{enumerate}
+
+\textbf{Show here your R code to get your final \textit{data.frame.}}
+
+<<Figure1, echo=TRUE, fig=TRUE, fig.show='hold', fig.pos='H', width=8, height=5.5, out.width='0.95\\linewidth', fig.align='center', fig.cap='Head circumference by age and sex.', fig.lp='fig:', label='figure1'>>=
+
+
+Month <- data$Month
+Girls <- data$`Head Circumference F`
+Boys <- data$`Head Circumference M`
+
+
+# Common Y-axis scale
+y_range <- range(c(Girls, Boys), na.rm = TRUE)
+y_ticks <- pretty(y_range, n = 5)
+y_limits <- range(y_ticks)
+
+# X-axis ticks
+x_ticks_left <- seq(0, 60, by = 10)
+x_ticks_right <- c(1, 2, 3, 6, 12, 18, 24, 36, 48, 60)
+
+par(
+  mfrow = c(1, 2),
+  mar = c(4.5, 4.5, 3, 1),
+  oma = c(3, 0, 3, 0),
+  pty = "s"
+)
+
+plot(
+  Month, Girls,
+  xlim = c(0, 60),
+  ylim = y_limits,
+  xaxt = "n",
+  xlab = "Age (months)",
+  ylab = "Head circumference (cm)",
+  col = "red",
+  pch = 16,
+  cex = 0.8,
+  main = "A. Linear scale"
+)
+
+points(
+  Month, Boys,
+  col = "blue",
+  pch = 17,
+  cex = 0.8
+)
+
+axis(1, at = x_ticks_left)
+
+
+plot(
+  Month, Girls,
+  log = "x",
+  xlim = c(1, 60),
+  ylim = y_limits,
+  xaxt = "n",
+  xlab = "Age (months, log scale)",
+  ylab = "Head circumference (cm)",
+  col = "red",
+  pch = 16,
+  cex = 0.8,
+  main = "B. Logarithmic scale"
+)
+
+points(
+  Month, Boys,
+  col = "blue",
+  pch = 17,
+  cex = 0.8
+)
+
+axis(
+  1,
+  at = x_ticks_right,
+  labels = x_ticks_right
+)
+
+
+
+legend(
+  "bottom",
+  inset = c(0, -0.65),
+  legend = c("Girls", "Boys"),
+  col = c("red", "blue"),
+  pch = c(16, 17),
+  horiz = TRUE,
+  bty = "n",
+  cex = 1
+)
+
+par(xpd = NA)
+
+mtext(
+  "Head circumference by age and sex",
+  side = 3,
+  outer = TRUE,
+  line = 1,
+  font = 2,
+  cex = 1.1
+)
+
+
+@
+
+
+\subsubsection{Interpretation}
+
+Explain (maximum 60 words) how Figure 1 can help in assuming an appropriate functional relationship between head circumference and age.
+
+\subsection{Modeling}
+
+The investigators suspect that head circumference grows with age in a logarithmic fashion. Hence, they are interested in fitting the following regression model, separately for girls and boys (i.e., two separated models to be fitted):
+\begin{equation}
+\label{eq: logfashion}
+    \texttt{M} = \beta_0 + \beta\log\texttt(Month) + \epsilon,
+\ \ \ \epsilon \sim \mathcal{N}(0, \sigma^2)
+\end{equation}
+where $\beta$ is the coefficient of interest to be estimated and $\epsilon$ is the usual normally distributed error term.
+
+Assuming that \texttt{M} in model equation (\ref{eq: logfashion}) is measured in cm, what are the units of $\beta_0, \beta$ and $\sigma$? Why?
+
+\subsubsection{Model fitting}
+\begin{enumerate}
+    \item For each sex, fit model (\ref{eq: logfashion}) using the \R \ package \texttt{tlm}. Explain how do you decide the setting of the arguments in the \texttt{tlm()} function.
+    
+    \textbf{Show here your R code}
+    \item Create Figure 2 showing the fitted model in the original space of the variables, including the observations. Figure 2 must include two plots: one on the left for girls and another on the right for boys. Figure 2 must include a detailed caption. Comment the most relevant aspects you consider (maximum 100 words).
+    
+    \textbf{Show here your R code}
+\end{enumerate}
+
+\subsection{Results}
+According to the modeling results, write a paragraph (maximum 100 words) summarizing (including both point estimate and 95\% confidence intervals) the results for the relationship between head circumference and age. Choose additive, relative or percent changes
+properly. Indicate units and measures (i.e., mean, median, $\ldots$). The text should be easily understood by a investigator without advanced training in statistics.
+
+\section{Modeling PM10 with SO2 in an air pollution data set}
+\label{sec:modeling}
+
+In this second data analysis problem, our aim is to model and interpret the relationship between the daily maximum $\text{PM}_{10}$ level and the daily maximum $\text{SO}_{2}$ level, adjusting for the season (summer/winter). Specifically, we are interested in fitting a regression model to explain $\text{PM}_{10}$ level with $\text{SO}_{2}$ level and the season indicator.
+
+
+\subsection{Data}
+You will work with the data set \texttt{ap}, stored in the \texttt{ap.RData} file. The \textit{data.frame} \texttt{ap} is a clean version of the raw data\footnotemark on air pollution from Leeds (U.K.) city centre, collected from 1994 to 1998. The \texttt{ap} data set includes the following variables:
+\begin{itemize}
+    \item \texttt{O3}: Daily maximum ozone in ppb (parts per billion).
+    \item \texttt{NO2}: Daily maximum $\text{NO}_2$ in ppb.
+    \item \texttt{NO}: Daily maximum NO in ppb.
+    \item \texttt{SO2}: Daily maximum $\text{SO}_2$ in ppb.
+    \item \texttt{PM10}: Daily maximum $\text{PM}_{10}$ in $\mu$g/$\text{m}^3$.
+    \item \texttt{season}: A factor with levels \texttt{summer} (for observations that correspond to the months of April to July inclusive) and \texttt{winter} (for observations that correspond to the months of November to February inclusive).
+\end{itemize}
+
+Data can be loaded with
+
+<<LoadData, echo=TRUE>>=
+
+
+load("ap.RData")
+
+# Examine the dataset
+summary(ap)
+
+# Examine the dataset
+head(ap)
+str(ap)
+
+# Set season as a categorical variable
+ap$season <- factor(ap$season)
+
+# Fit the multiple linear regression model
+model <- lm(PM10 ~ SO2 + season, data = ap)
+
+# Display the results
+summary(model)
+@
+
+\footnotetext{\url{https://vincentarelbundock.github.io/Rdatasets/doc/texmex/summer.html}}
+
+\subsection{Data visualization}
+In this section, you will graphically explore the relationship between PM10 and SO2 levels, taking into account the season indicator. First, you will create and show a figure and then,
+you will be asked for an interpretation.
+
+\subsubsection{Plot design}
+Create a graphical visualization of the data, named Figure 3, as follows:
+\begin{enumerate}
+        \item Figure 3 must include two plots, one of them on the left and another on the right. 
+        \textbf{Hint}: Use \texttt{par(mfrow = c(1, 2), ...)}.
+
+        \item Both plots must represent SO$_2$ levels (in ppb) on the horizontal axis and PM$_{10}$ levels (in $\mu g/m^3$) on the vertical axis.
+
+        \item In each of the two plots, represent data for the two seasons together, using different colors and symbols to distinguish seasons. Include a legend in each plot to identify the seasons.
+
+        \item The plot on the right must represent both SO$_2$ and PM$_{10}$ levels in logarithmic scale, but their label values must be shown in the natural scale (i.e., in ppb and $\mu g/m^3$, respectively, instead of in logarithms of ppb and logarithms of $\mu g/m^3$, which would not make sense).
+        \textbf{Hint}: Use \texttt{plot(log = "xy", ...)}.
+
+        \item For the right plot, both horizontal and vertical axes must show label values in geometric progression of ratio 2 (e.g., $1, 2, 4, 8, \ldots$). Your code should not depend on data values (e.g., if values of PM$_{10}$ or SO$_2$ in the data set change, axis label values should update automatically).
+        \textbf{Hint:} Use, if needed:
+        \item Figure 3 must show a single title shared by two plots, instead of a \texttt{main} for each plot. \textbf{Hint:} Use
+        \item Figure 3 must include a detailed caption
+\end{enumerate}
+\textbf{Show here your R code to create Figure 3.}
+
+\subsubsection{Interpretation}
+
+Explain (maximum 60 words) how Figure 3 can help in assuming an appropriate functional relationship between PM$_{10}$ and SO$_2$ levels.
+
+\subsection{Modeling}
+
+The investigators are interested in fitting the following power law for PM$_{10}$ levels as a function of SO$_2$ levels and season. Specifically, the model to be fitted is
+
+\begin{equation}
+\label{eq:fitmod}
+    P = \gamma_0 S^{\gamma_1} \gamma_2^Z \delta,
+    \tag{2}
+\end{equation}
+
+where:
+
+\begin{itemize}
+    \item $P$ is a dimensionless version of PM$_{10}$ defined as $P = \frac{\text{PM}_{10}}{1\,\mu g/m^3}$
+    (i.e., $P$ has no units),
+
+    \item $S$ is a dimensionless version of SO$_2$ defined as
+    $S = \frac{\text{SO}_2}{1\,\text{ppb}}$
+    (i.e., $S$ has no units),
+
+    \item $Z$ is a binary indicator of season defined as $Z = 0$ for summer and $Z = 1$ for winter (i.e., $Z$ has no units),
+
+    \item $\gamma_0$, $\gamma_1$ and $\gamma_2$ are unknown coefficients to be estimated,
+
+    \item $\delta$, assumed to follow a $\operatorname{LogN}(\mu = 0, \sigma^2)$ distribution, is a multiplicative error term for accounting for the part of the variability of PM$_{10}$ that is not explained by SO$_2$ and season.
+\end{itemize}
+
+\begin{enumerate}
+    \item Prove, showing all your mathematical derivations, that model \ref{eq:fitmod} can be rewritten as the following linear regression model:
+    \begin{equation}
+    \label{eq:rewritten}
+        \log(P) = \beta_0 + \beta_1 \log(S) + \beta_2 Z + \epsilon.
+        \tag{3}
+    \end{equation}
+
+    \item Write $\beta_0$, $\beta_1$, $\beta_2$ and $\epsilon$ as a function of $\gamma_0$, $\gamma_1$, $\gamma_2$ and $\delta$.
+
+    \item What are the units of $\beta_0$, $\beta_1$, $\beta_2$ and $\epsilon$? Why?
+
+    \item What are the units of $\gamma_0$, $\gamma_1$, $\gamma_2$ and $\delta$? Why?
+
+    \item What probability distribution follows $\epsilon$? Why?
+
+    \item Use the \texttt{tlm} package to estimate $\beta_1$. Provide both point estimate and 95\% confidence interval.
+
+    Show here your R code.
+
+
+<<Figure3, echo=TRUE, fig=TRUE, fig.show='hold', fig.pos='H', width=8, height=4.5, out.width='0.95\\linewidth', fig.align='center', fig.cap='Figure 3. Relationship between daily maximum SO2 concentrations (ppb) and daily maximum PM10 concentrations (ug/m3) in Leeds, distinguishing between summer (red circles) and winter (blue triangles). The left panel shows both variables on their original linear scales, while the right panel displays both variables on logarithmic scales, with axis labels expressed in their original units and arranged in geometric progression with ratio 2.', fig.lp='fig:', label='figure3'>>=
+
+# Extract the variables
+SO2 <- ap$SO2
+PM10 <- ap$PM10
+Season <- ap$season
+
+# Remove missing observations
+valid <- complete.cases(SO2, PM10, Season)
+
+SO2 <- SO2[valid]
+PM10 <- PM10[valid]
+Season <- tolower(as.character(Season[valid]))
+
+# Define colours and symbols
+col_season <- ifelse(Season == "summer", "red", "blue")
+pch_season <- ifelse(Season == "summer", 16, 17)
+
+# Set graphical parameters
+par(
+  mfrow = c(1, 2),
+  mar = c(4.5, 4.5, 2, 1),
+  oma = c(0, 0, 3, 0)
+)
+
+# GRAPH 1: Original linear scale
+plot(
+  SO2, PM10,
+  xlab = expression(SO[2] ~ "(ppb)"),
+  ylab = expression(PM[10] ~ (mu*g/m^3)),
+  col = col_season,
+  pch = pch_season,
+  cex = 0.8
+)
+
+legend(
+  "topright",
+  legend = c("Summer", "Winter"),
+  col = c("red", "blue"),
+  pch = c(16, 17),
+  bty = "n",
+  cex = 0.8
+)
+
+# GRAPH 2: Logarithmic scale
+# Keep only positive observations
+positive <- SO2 > 0 & PM10 > 0
+
+SO2_log <- SO2[positive]
+PM10_log <- PM10[positive]
+Season_log <- Season[positive]
+
+col_log <- ifelse(Season_log == "summer", "red", "blue")
+pch_log <- ifelse(Season_log == "summer", 16, 17)
+
+# Generate powers of 2 automatically
+x_ticks <- 2^seq(
+  floor(log2(min(SO2_log))),
+  ceiling(log2(max(SO2_log)))
+)
+
+y_ticks <- 2^seq(
+  floor(log2(min(PM10_log))),
+  ceiling(log2(max(PM10_log)))
+)
+
+# Plot using logarithmic scales
+plot(
+  SO2_log, PM10_log,
+  log = "xy",
+  axes = FALSE,
+  xlim = range(x_ticks),
+  ylim = range(y_ticks),
+  xlab = expression(SO[2] ~ "(ppb)"),
+  ylab = expression(PM[10] ~ (mu*g/m^3)),
+  col = col_log,
+  pch = pch_log,
+  cex = 0.8
+)
+
+# Add axes with original values
+axis(1, at = x_ticks, labels = x_ticks)
+axis(2, at = y_ticks, labels = y_ticks)
+box()
+
+legend(
+  "topright",
+  legend = c("Summer", "Winter"),
+  col = c("red", "blue"),
+  pch = c(16, 17),
+  bty = "n",
+  cex = 0.8
+)
+
+# Single common title for both plots
+title(
+  "Relationship between PM10 and SO2 by season",
+  outer = TRUE,
+  line = 1,
+  cex.main = 1.1
+)
+
+
+@
+
+
+    \item Show a diagnosis plot for the fitted model \ref{eq:rewritten} and the corresponding diagnosis plot for the linear regression model for PM$_{10}$ levels as a function of SO$_2$ levels, adjusting for season, but without any variable transformation, i.e., fitting the following linear regression model to the scatter plot in Figure 3 left:
+
+    Then, comment the differences in the diagnosis plots between the two models and its connection with Figure 3.
+
+    \item According to the fitted model \ref{eq:rewritten}, what is the season-adjusted effect of a 10\% increase in the SO$_2$ level on the PM$_{10}$ level? Provide both point estimate and 95\% confidence interval. Compute the results in the two following ways:
+
+    \begin{enumerate}
+        \item Using the \texttt{effect()} function in the \texttt{tlm} package.
+
+        \item Using the formula for the effect.
+    \end{enumerate}
+
+    \item According to the fitted model \ref{eq:rewritten}, write a sentence summarizing (numerically) the season-adjusted relationship between PM$_{10}$ and SO$_2$. Report proper additive or relative changes and indicate what measure of the outcome has been modeled. Provide both point estimate and 95\% confidence interval.
+
+    \item Coefficient $\gamma_1$ in model \ref{eq:fitmod} is known as the law of the power. Use results of the fitted model \ref{eq:rewritten} to provide both point estimate and a 95\% confidence interval for $\gamma_1$.
+\end{enumerate}
+
+\section{Use of artificial intelligence (AI) technologies}
+\label{sec:ai}
+
+\subsection{Instructions}
+\label{sec:Instructions}
+For the completion of this assignment, restricted use of Artificial Intelligence (AI) technologies is permitted. Specifically, the use of AI is allowed exclusively for the following tasks:
+
+\begin{itemize}
+    \item Literature or information search
+    \item Linguistic proofreading and/or translation of text
+    \item Help with \LaTeX \ code
+    \item Review of R code that has been previously created by the students without the use of AI
+\end{itemize}
+\begin{enumerate}
+    \item Clearly and thoroughly identify which contents and results presented in this work have been generated using AI. For each of these contents and results, specify:
+    \begin{itemize}
+        \item  Identification of the content (e.g., table, figure, R chunk, interpretation, summarization, translation, etc)
+        \item Name and version of the AI
+        \item Prompt (question or questions asked to the AI)
+    \end{itemize}
+    \item Write a detailed critical reflection on how the use of the AI tools for this assignment has influenced both the process and the final outcome of the activity.
+\end{enumerate}
+Lack of transparency regarding the use of AI in this assignment will be considered academic misconduct and may result in a partial or total penalty on the grade for this activity, or more severe sanctions in serious cases.
+
+All authors (i.e., signatories) of this work share equal responsibility for its content and for the methods used to obtain the results. 
+
+In general, committing any irregularity in any assessment activity (academic fraud, plagiarism, or improper use of AI, unless explicitly authorized in the course syllabus) that could lead to a significant change in the grade will result in a score of 0 for that assessment. Independent of this, a disciplinary procedure may be initiated against any student committing such irregularities.
+\subsection{Impact on the assignment score}
+
+The content you present in Section \ref{sec:ai} will be evaluated in accordance with all details and tasks specified in Section \ref{sec:Instructions}. The result of this evaluation will be reflected in a score,
+$I \in [0, 100]$. The value of $I$ will affect the overall score of your assignment as follows. Let $A$ be the score for your assignment (resulting from the remaining sections); the final score for the assignment will be $A \times I/100$. Therefore, values of $I$ less than 100 will act as a
+penalty on your assignment score.
+
+\end{document}
