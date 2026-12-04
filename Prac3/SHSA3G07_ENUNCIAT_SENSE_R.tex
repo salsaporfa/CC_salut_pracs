@@ -131,8 +131,40 @@ age in months, \texttt{Month}, and the mean\footnotemark head circumference in c
     \item Relabel the columns of the final \textit{data.frame} properly
 \end{enumerate}
 
-\textbf{Show here your R code to get your final \textit{data.frame.}
-}
+<<data_loading, echo=TRUE>>=
+library(readxl)
+girls_head <- read_xlsx("hcfa-girls-0-5-zscores.xlsx") #We read the xlsx
+boys_head <- read_xlsx("hcfa-boys-0-5-zscores.xlsx")
+head(girls_head) #Let's check the first 5 rows from each data.frame and make sure it has been imported correctly
+head(boys_head)
+str(girls_head) #Let's check the structure of the data.frame and then pinpoint our desired variables
+str(boys_head)
+#No need to change anything as they're all numerical.
+
+#Since we don't need ALL the variables, we make a subset from both of the ones we want, in this case: Month and M (Median of head circumference for both genders)
+
+girls <- girls_head[, c("Month", "M")]
+boys <- boys_head[, c("Month", "M")]
+
+#Let's change the names of the columns accordingly
+names(girls) <- c("Month", "Head Circumference F")
+names(boys) <- c("Month", "Head Circumference M")
+
+head(girls)
+head(boys)
+
+#We use "merge" to blend both data.frames into one and name it "data"
+data <- merge(girls, boys, by = "Month")
+head(data)
+
+#We take away all the observations that are observed on Month "0"
+data <- data[data$Month != 0, ]
+
+#Final observation of the data.
+head(data)
+str(data)
+@
+
 
 \subsection{Data visualization}
 In this section, you will graphically explore the relationship between head circumference and age. First, you will create and show a figure and then, you will be asked for an
@@ -155,6 +187,46 @@ Create a graphical visualization of the data, named Figure 1, as follows:
 \end{enumerate}
 
 \textbf{Show here your R code to get your final \textit{data.frame.}}
+
+<<Figure1, echo=TRUE, fig=TRUE, fig.show='hold', fig.pos='H', width=8, height=2, out.width='0.88\\linewidth', fig.align='center', fig.cap='Head circumference data visualization.', fig.lp='fig:', label='figure1'>>=
+Month <- data$Month
+Girls <- data$`Head Circumference F`
+Boys <- data$`Head Circumference M`
+
+par(mfrow = c(1, 2))
+plot(Month, Girls,
+     xlab = "Age (months)",
+     ylab = "Head circumference (cm)",
+     col = "red",
+     pch = 16)
+
+points(Month, Boys,
+       col = "blue",
+       pch = 17)
+
+plot(Month, Girls,
+     log = "x",
+     xlab = "Age (months)",
+     ylab = "Head circumference (cm)",
+     col = "red",
+     pch = 16)
+
+axis(1, at = c(1, 2, 4, 8, 16, 32, 64))
+
+x_ticks_left <- seq(0, ceiling(max(Month)/10)*10, by = 10)
+x_ticks_right <- 2^(0:floor(log2(max(Month))))
+
+y_range <- range(c(Girls, Boys), na.rm = TRUE)
+y_ticks <- pretty(y_range)
+
+par(oma = c(0, 0, 3, 0))
+
+mtext("Figure 1. Head circumference by age and sex",
+      side = 3,
+      outer = TRUE,
+      line = 1)
+@
+
 
 \subsubsection{Interpretation}
 
