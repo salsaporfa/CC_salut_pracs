@@ -1,0 +1,31 @@
+library(readxl)
+girls_head <- read_xlsx("hcfa-girls-0-5-zscores.xlsx") #We read the xlsx
+boys_head <- read_xlsx("hcfa-boys-0-5-zscores.xlsx")
+head(girls_head) #Let's check the first 5 rows from each data.frame and make sure it has been imported correctly
+head(boys_head)
+str(girls_head) #Let's check the structure of the data.frame and then pinpoint our desired variables
+str(boys_head)
+#No need to change anything as they're all numerical.
+
+#Since we don't need ALL the variables, we make a subset from both of the ones we want, in this case: Month and M (Median of head circumference for both genders)
+
+girls <- girls_head[, c("Month", "M")]
+boys <- boys_head[, c("Month", "M")]
+
+#Let's change the names of the columns accordingly
+names(girls) <- c("Month", "Head Circumference F")
+names(boys) <- c("Month", "Head Circumference M")
+
+head(girls)
+head(boys)
+
+#We use "merge" to blend both data.frames into one and name it "data"
+data <- merge(girls, boys, by = "Month")
+head(data)
+
+#We take away all the observations that are observed on Month "0"
+data <- data[data$Month != 0, ]
+
+#Final observation of the data.
+head(data)
+str(data)
