@@ -21,7 +21,6 @@
 \newcommand{\hlkwb}[1]{\textcolor[rgb]{0.69,0.353,0.396}{#1}}%
 \newcommand{\hlkwc}[1]{\textcolor[rgb]{0.333,0.667,0.333}{#1}}%
 \newcommand{\hlkwd}[1]{\textcolor[rgb]{0.737,0.353,0.396}{\textbf{#1}}}%
-\newcommand{\I}{\mathbbm{1}}
 \let\hlipl\hlkwb
 
 \usepackage{framed}
@@ -56,19 +55,20 @@
 \usepackage[utf8]{inputenc}
 \usepackage{amsfonts}
 \usepackage[nottoc,numbib]{tocbibind}
+\usepackage{hyperref}
 \usepackage[hang,footnotesize,bf]{caption}
 \usepackage{amsmath}
-\usepackage{amssymb}
 \usepackage[left=2.5cm,top=3cm,bottom=3cm,right=2.5cm]{geometry}
 \usepackage{booktabs}
 \usepackage{authblk}
 \usepackage[margin=10pt,font=small,labelfont=bf]{caption}
 \usepackage[normalem]{ulem}
+\usepackage{bbold}
 \usepackage{hyperref}
 \usepackage[super]{natbib}
 \usepackage{enumitem}
 \usepackage{float}
-\usepackage{bbm}
+
 
 %new_commands
 \newcommand{\R}{\textsf{R}}
@@ -88,19 +88,21 @@
   \begin{center}
     \vspace*{4cm}
     \textbf{\Huge Statistics in Health Sciences}
-    \[
-    \]
     \vspace{4em}\\
     \textbf{\huge \underline{Assignment 3}} \\[1em]
     \large{Linear regression models with transformed variables}\\
     [1em]
+    \textbf{G07}\\
     Jordi Ye, NIU: 1751973\\
     Xavier Gaseni Piñol, NIU: 1753108\\
     Alejandro Cabezas Bamba, NIU: 1749626\\
-    Xinyu Lou, NIU: 1635130
+    Xinyu Lou, NIU: 1635130\\
+    \textbf{Finish date:} 25/11/2026
     \vfill
   \end{center}
 \end{titlepage}
+
+\tableofcontents
 
 \tableofcontents
 
@@ -131,39 +133,155 @@ age in months, \texttt{Month}, and the mean\footnotemark head circumference in c
     \item Relabel the columns of the final \textit{data.frame} properly
 \end{enumerate}
 
-<<data_loading, echo=TRUE>>=
-library(readxl)
-girls_head <- read_xlsx("hcfa-girls-0-5-zscores.xlsx") #We read the xlsx
-boys_head <- read_xlsx("hcfa-boys-0-5-zscores.xlsx")
-head(girls_head) #Let's check the first 5 rows from each data.frame and make sure it has been imported correctly
-head(boys_head)
-str(girls_head) #Let's check the structure of the data.frame and then pinpoint our desired variables
-str(boys_head)
-#No need to change anything as they're all numerical.
-
-#Since we don't need ALL the variables, we make a subset from both of the ones we want, in this case: Month and M (Median of head circumference for both genders)
-
-girls <- girls_head[, c("Month", "M")]
-boys <- boys_head[, c("Month", "M")]
-
-#Let's change the names of the columns accordingly
-names(girls) <- c("Month", "Head Circumference F")
-names(boys) <- c("Month", "Head Circumference M")
-
-head(girls)
-head(boys)
-
-#We use "merge" to blend both data.frames into one and name it "data"
-data <- merge(girls, boys, by = "Month")
-head(data)
-
-#We take away all the observations that are observed on Month "0"
-data <- data[data$Month != 0, ]
-
-#Final observation of the data.
-head(data)
-str(data)
-@
+\begin{knitrout}\footnotesize
+\definecolor{shadecolor}{rgb}{0.969, 0.969, 0.969}\color{fgcolor}\begin{kframe}
+\begin{alltt}
+\hldef{> }\hlkwd{library}\hldef{(readxl)}
+\hldef{> }\hldef{girls_head} \hlkwb{<-} \hlkwd{read_xlsx}\hldef{(}\hlsng{"hcfa-girls-0-5-zscores.xlsx"}\hldef{)} \hlcom{#We read the xlsx}
+\hldef{> }\hldef{boys_head} \hlkwb{<-} \hlkwd{read_xlsx}\hldef{(}\hlsng{"hcfa-boys-0-5-zscores.xlsx"}\hldef{)}
+\hldef{> }\hlkwd{head}\hldef{(girls_head)} \hlcom{#Let's check the first 5 rows from each data.frame and make sure it has been imported correctly}
+\end{alltt}
+\begin{verbatim}
+## # A tibble: 6 x 12
+##   Month     L     M      S    SD SD3neg SD2neg SD1neg   SD0   SD1   SD2   SD3
+##   <dbl> <dbl> <dbl>  <dbl> <dbl>  <dbl>  <dbl>  <dbl> <dbl> <dbl> <dbl> <dbl>
+## 1     0     1  33.9 0.0350  1.18   30.3   31.5   32.7  33.9  35.1  36.2  37.4
+## 2     1     1  36.5 0.0321  1.17   33     34.2   35.4  36.5  37.7  38.9  40.1
+## 3     2     1  38.3 0.0317  1.21   34.6   35.8   37    38.3  39.5  40.7  41.9
+## 4     3     1  39.5 0.0314  1.24   35.8   37.1   38.3  39.5  40.8  42    43.3
+## 5     4     1  40.6 0.0312  1.27   36.8   38.1   39.3  40.6  41.8  43.1  44.4
+## 6     5     1  41.5 0.0310  1.29   37.6   38.9   40.2  41.5  42.7  44    45.3
+\end{verbatim}
+\begin{alltt}
+\hldef{> }\hlkwd{head}\hldef{(boys_head)}
+\end{alltt}
+\begin{verbatim}
+## # A tibble: 6 x 12
+##   Month     L     M      S    SD SD3neg SD2neg SD1neg   SD0   SD1   SD2   SD3
+##   <dbl> <dbl> <dbl>  <dbl> <dbl>  <dbl>  <dbl>  <dbl> <dbl> <dbl> <dbl> <dbl>
+## 1     0     1  34.5 0.0369  1.27   30.7   31.9   33.2  34.5  35.7  37    38.3
+## 2     1     1  37.3 0.0313  1.17   33.8   34.9   36.1  37.3  38.4  39.6  40.8
+## 3     2     1  39.1 0.0300  1.17   35.6   36.8   38    39.1  40.3  41.5  42.6
+## 4     3     1  40.5 0.0292  1.18   37     38.1   39.3  40.5  41.7  42.9  44.1
+## 5     4     1  41.6 0.0287  1.19   38     39.2   40.4  41.6  42.8  44    45.2
+## 6     5     1  42.6 0.0284  1.21   38.9   40.1   41.4  42.6  43.8  45    46.2
+\end{verbatim}
+\begin{alltt}
+\hldef{> }\hlkwd{str}\hldef{(girls_head)} \hlcom{#Let's check the structure of the data.frame and then pinpoint our desired variables}
+\end{alltt}
+\begin{verbatim}
+## tibble [61 x 12] (S3: tbl_df/tbl/data.frame)
+##  $ Month : num [1:61] 0 1 2 3 4 5 6 7 8 9 ...
+##  $ L     : num [1:61] 1 1 1 1 1 1 1 1 1 1 ...
+##  $ M     : num [1:61] 33.9 36.5 38.3 39.5 40.6 ...
+##  $ S     : num [1:61] 0.035 0.0321 0.0317 0.0314 0.0312 ...
+##  $ SD    : num [1:61] 1.18 1.17 1.21 1.24 1.27 ...
+##  $ SD3neg: num [1:61] 30.3 33 34.6 35.8 36.8 37.6 38.3 38.9 39.4 39.8 ...
+##  $ SD2neg: num [1:61] 31.5 34.2 35.8 37.1 38.1 38.9 39.6 40.2 40.7 41.2 ...
+##  $ SD1neg: num [1:61] 32.7 35.4 37 38.3 39.3 40.2 40.9 41.5 42 42.5 ...
+##  $ SD0   : num [1:61] 33.9 36.5 38.3 39.5 40.6 41.5 42.2 42.8 43.4 43.8 ...
+##  $ SD1   : num [1:61] 35.1 37.7 39.5 40.8 41.8 42.7 43.5 44.1 44.7 45.2 ...
+##  $ SD2   : num [1:61] 36.2 38.9 40.7 42 43.1 44 44.8 45.5 46 46.5 ...
+##  $ SD3   : num [1:61] 37.4 40.1 41.9 43.3 44.4 45.3 46.1 46.8 47.4 47.8 ...
+\end{verbatim}
+\begin{alltt}
+\hldef{> }\hlkwd{str}\hldef{(boys_head)}
+\end{alltt}
+\begin{verbatim}
+## tibble [61 x 12] (S3: tbl_df/tbl/data.frame)
+##  $ Month : num [1:61] 0 1 2 3 4 5 6 7 8 9 ...
+##  $ L     : num [1:61] 1 1 1 1 1 1 1 1 1 1 ...
+##  $ M     : num [1:61] 34.5 37.3 39.1 40.5 41.6 ...
+##  $ S     : num [1:61] 0.0369 0.0313 0.03 0.0292 0.0287 ...
+##  $ SD    : num [1:61] 1.27 1.17 1.17 1.18 1.19 ...
+##  $ SD3neg: num [1:61] 30.7 33.8 35.6 37 38 38.9 39.7 40.3 40.8 41.2 ...
+##  $ SD2neg: num [1:61] 31.9 34.9 36.8 38.1 39.2 40.1 40.9 41.5 42 42.5 ...
+##  $ SD1neg: num [1:61] 33.2 36.1 38 39.3 40.4 41.4 42.1 42.7 43.3 43.7 ...
+##  $ SD0   : num [1:61] 34.5 37.3 39.1 40.5 41.6 42.6 43.3 44 44.5 45 ...
+##  $ SD1   : num [1:61] 35.7 38.4 40.3 41.7 42.8 43.8 44.6 45.2 45.8 46.3 ...
+##  $ SD2   : num [1:61] 37 39.6 41.5 42.9 44 45 45.8 46.4 47 47.5 ...
+##  $ SD3   : num [1:61] 38.3 40.8 42.6 44.1 45.2 46.2 47 47.7 48.3 48.8 ...
+\end{verbatim}
+\begin{alltt}
+\hldef{> }\hlcom{#No need to change anything as they're all numerical.}
+\hldef{> }
+\hldef{> }\hlcom{#Since we don't need ALL the variables, we make a subset from both of the ones we want, in this case: Month and M (Median of head circumference for both genders)}
+\hldef{> }
+\hldef{> }\hldef{girls} \hlkwb{<-} \hldef{girls_head[,} \hlkwd{c}\hldef{(}\hlsng{"Month"}\hldef{,} \hlsng{"M"}\hldef{)]}
+\hldef{> }\hldef{boys} \hlkwb{<-} \hldef{boys_head[,} \hlkwd{c}\hldef{(}\hlsng{"Month"}\hldef{,} \hlsng{"M"}\hldef{)]}
+\hldef{> }
+\hldef{> }\hlcom{#Let's change the names of the columns accordingly}
+\hldef{> }\hlkwd{names}\hldef{(girls)} \hlkwb{<-} \hlkwd{c}\hldef{(}\hlsng{"Month"}\hldef{,} \hlsng{"Head Circumference F"}\hldef{)}
+\hldef{> }\hlkwd{names}\hldef{(boys)} \hlkwb{<-} \hlkwd{c}\hldef{(}\hlsng{"Month"}\hldef{,} \hlsng{"Head Circumference M"}\hldef{)}
+\hldef{> }
+\hldef{> }\hlkwd{head}\hldef{(girls)}
+\end{alltt}
+\begin{verbatim}
+## # A tibble: 6 x 2
+##   Month `Head Circumference F`
+##   <dbl>                  <dbl>
+## 1     0                   33.9
+## 2     1                   36.5
+## 3     2                   38.3
+## 4     3                   39.5
+## 5     4                   40.6
+## 6     5                   41.5
+\end{verbatim}
+\begin{alltt}
+\hldef{> }\hlkwd{head}\hldef{(boys)}
+\end{alltt}
+\begin{verbatim}
+## # A tibble: 6 x 2
+##   Month `Head Circumference M`
+##   <dbl>                  <dbl>
+## 1     0                   34.5
+## 2     1                   37.3
+## 3     2                   39.1
+## 4     3                   40.5
+## 5     4                   41.6
+## 6     5                   42.6
+\end{verbatim}
+\begin{alltt}
+\hldef{> }\hlcom{#We use "merge" to blend both data.frames into one and name it "data"}
+\hldef{> }\hldef{data} \hlkwb{<-} \hlkwd{merge}\hldef{(girls, boys,} \hlkwc{by} \hldef{=} \hlsng{"Month"}\hldef{)}
+\hldef{> }\hlkwd{head}\hldef{(data)}
+\end{alltt}
+\begin{verbatim}
+##   Month Head Circumference F Head Circumference M
+## 1     0              33.8787              34.4618
+## 2     1              36.5463              37.2759
+## 3     2              38.2521              39.1285
+## 4     3              39.5328              40.5135
+## 5     4              40.5817              41.6317
+## 6     5              41.4590              42.5576
+\end{verbatim}
+\begin{alltt}
+\hldef{> }\hlcom{#We take away all the observations that are observed on Month "0"}
+\hldef{> }\hldef{data} \hlkwb{<-} \hldef{data[data}\hlopt{$}\hldef{Month} \hlopt{!=} \hlnum{0}\hldef{, ]}
+\hldef{> }
+\hldef{> }\hlcom{#Final observation of the data.}
+\hldef{> }\hlkwd{head}\hldef{(data)}
+\end{alltt}
+\begin{verbatim}
+##   Month Head Circumference F Head Circumference M
+## 2     1              36.5463              37.2759
+## 3     2              38.2521              39.1285
+## 4     3              39.5328              40.5135
+## 5     4              40.5817              41.6317
+## 6     5              41.4590              42.5576
+## 7     6              42.1995              43.3306
+\end{verbatim}
+\begin{alltt}
+\hldef{> }\hlkwd{str}\hldef{(data)}
+\end{alltt}
+\begin{verbatim}
+## 'data.frame':	60 obs. of  3 variables:
+##  $ Month               : num  1 2 3 4 5 6 7 8 9 10 ...
+##  $ Head Circumference F: num  36.5 38.3 39.5 40.6 41.5 ...
+##  $ Head Circumference M: num  37.3 39.1 40.5 41.6 42.6 ...
+\end{verbatim}
+\end{kframe}
+\end{knitrout}
 
 
 \subsection{Data visualization}
@@ -188,44 +306,56 @@ Create a graphical visualization of the data, named Figure 1, as follows:
 
 \textbf{Show here your R code to get your final \textit{data.frame.}}
 
-<<Figure1, echo=TRUE, fig=TRUE, fig.show='hold', fig.pos='H', width=8, height=2, out.width='0.88\\linewidth', fig.align='center', fig.cap='Head circumference data visualization.', fig.lp='fig:', label='figure1'>>=
-Month <- data$Month
-Girls <- data$`Head Circumference F`
-Boys <- data$`Head Circumference M`
+\begin{knitrout}\footnotesize
+\definecolor{shadecolor}{rgb}{0.969, 0.969, 0.969}\color{fgcolor}\begin{kframe}
+\begin{alltt}
+\hldef{> }\hldef{Month} \hlkwb{<-} \hldef{data}\hlopt{$}\hldef{Month}
+\hldef{> }\hldef{Girls} \hlkwb{<-} \hldef{data}\hlopt{$}\hldef{`Head Circumference F`}
+\hldef{> }\hldef{Boys} \hlkwb{<-} \hldef{data}\hlopt{$}\hldef{`Head Circumference M`}
+\hldef{> }
+\hldef{> }\hlkwd{par}\hldef{(}\hlkwc{mfrow} \hldef{=} \hlkwd{c}\hldef{(}\hlnum{1}\hldef{,} \hlnum{2}\hldef{))}
+\hldef{> }\hlkwd{plot}\hldef{(Month, Girls,}
+\hldef{+ }     \hlkwc{xlab} \hldef{=} \hlsng{"Age (months)"}\hldef{,}
+\hldef{+ }     \hlkwc{ylab} \hldef{=} \hlsng{"Head circumference (cm)"}\hldef{,}
+\hldef{+ }     \hlkwc{col} \hldef{=} \hlsng{"red"}\hldef{,}
+\hldef{+ }     \hlkwc{pch} \hldef{=} \hlnum{16}\hldef{)}
+\hldef{> }
+\hldef{> }\hlkwd{points}\hldef{(Month, Boys,}
+\hldef{+ }       \hlkwc{col} \hldef{=} \hlsng{"blue"}\hldef{,}
+\hldef{+ }       \hlkwc{pch} \hldef{=} \hlnum{17}\hldef{)}
+\hldef{> }
+\hldef{> }\hlkwd{plot}\hldef{(Month, Girls,}
+\hldef{+ }     \hlkwc{log} \hldef{=} \hlsng{"x"}\hldef{,}
+\hldef{+ }     \hlkwc{xlab} \hldef{=} \hlsng{"Age (months)"}\hldef{,}
+\hldef{+ }     \hlkwc{ylab} \hldef{=} \hlsng{"Head circumference (cm)"}\hldef{,}
+\hldef{+ }     \hlkwc{col} \hldef{=} \hlsng{"red"}\hldef{,}
+\hldef{+ }     \hlkwc{pch} \hldef{=} \hlnum{16}\hldef{)}
+\hldef{> }
+\hldef{> }\hlkwd{axis}\hldef{(}\hlnum{1}\hldef{,} \hlkwc{at} \hldef{=} \hlkwd{c}\hldef{(}\hlnum{1}\hldef{,} \hlnum{2}\hldef{,} \hlnum{4}\hldef{,} \hlnum{8}\hldef{,} \hlnum{16}\hldef{,} \hlnum{32}\hldef{,} \hlnum{64}\hldef{))}
+\hldef{> }
+\hldef{> }\hldef{x_ticks_left} \hlkwb{<-} \hlkwd{seq}\hldef{(}\hlnum{0}\hldef{,} \hlkwd{ceiling}\hldef{(}\hlkwd{max}\hldef{(Month)}\hlopt{/}\hlnum{10}\hldef{)}\hlopt{*}\hlnum{10}\hldef{,} \hlkwc{by} \hldef{=} \hlnum{10}\hldef{)}
+\hldef{> }\hldef{x_ticks_right} \hlkwb{<-} \hlnum{2}\hlopt{^}\hldef{(}\hlnum{0}\hlopt{:}\hlkwd{floor}\hldef{(}\hlkwd{log2}\hldef{(}\hlkwd{max}\hldef{(Month))))}
+\hldef{> }
+\hldef{> }\hldef{y_range} \hlkwb{<-} \hlkwd{range}\hldef{(}\hlkwd{c}\hldef{(Girls, Boys),} \hlkwc{na.rm} \hldef{=} \hlnum{TRUE}\hldef{)}
+\hldef{> }\hldef{y_ticks} \hlkwb{<-} \hlkwd{pretty}\hldef{(y_range)}
+\hldef{> }
+\hldef{> }\hlkwd{par}\hldef{(}\hlkwc{oma} \hldef{=} \hlkwd{c}\hldef{(}\hlnum{0}\hldef{,} \hlnum{0}\hldef{,} \hlnum{3}\hldef{,} \hlnum{0}\hldef{))}
+\hldef{> }
+\hldef{> }\hlkwd{mtext}\hldef{(}\hlsng{"Figure 1. Head circumference by age and sex"}\hldef{,}
+\hldef{+ }      \hlkwc{side} \hldef{=} \hlnum{3}\hldef{,}
+\hldef{+ }      \hlkwc{outer} \hldef{=} \hlnum{TRUE}\hldef{,}
+\hldef{+ }      \hlkwc{line} \hldef{=} \hlnum{1}\hldef{)}
+\end{alltt}
+\end{kframe}\begin{figure}[H]
 
-par(mfrow = c(1, 2))
-plot(Month, Girls,
-     xlab = "Age (months)",
-     ylab = "Head circumference (cm)",
-     col = "red",
-     pch = 16)
+{\centering \includegraphics[width=0.88\linewidth]{figure/figure1-1} 
 
-points(Month, Boys,
-       col = "blue",
-       pch = 17)
+}
 
-plot(Month, Girls,
-     log = "x",
-     xlab = "Age (months)",
-     ylab = "Head circumference (cm)",
-     col = "red",
-     pch = 16)
+\caption[Head circumference data visualization]{Head circumference data visualization.}\label{fig:figure1}
+\end{figure}
 
-axis(1, at = c(1, 2, 4, 8, 16, 32, 64))
-
-x_ticks_left <- seq(0, ceiling(max(Month)/10)*10, by = 10)
-x_ticks_right <- 2^(0:floor(log2(max(Month))))
-
-y_range <- range(c(Girls, Boys), na.rm = TRUE)
-y_ticks <- pretty(y_range)
-
-par(oma = c(0, 0, 3, 0))
-
-mtext("Figure 1. Head circumference by age and sex",
-      side = 3,
-      outer = TRUE,
-      line = 1)
-@
+\end{knitrout}
 
 
 \subsubsection{Interpretation}

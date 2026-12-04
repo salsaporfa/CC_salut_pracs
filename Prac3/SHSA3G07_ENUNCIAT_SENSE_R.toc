@@ -1,0 +1,18 @@
+\contentsline {section}{\numberline {1}Introduction}{3}{section.1}%
+\contentsline {section}{\numberline {2}Head circumference growth in children}{3}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Data}{3}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Data visualization}{5}{subsection.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}Plot design}{5}{subsubsection.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.2}Interpretation}{7}{subsubsection.2.2.2}%
+\contentsline {subsection}{\numberline {2.3}Modeling}{7}{subsection.2.3}%
+\contentsline {subsubsection}{\numberline {2.3.1}Model fitting}{7}{subsubsection.2.3.1}%
+\contentsline {subsection}{\numberline {2.4}Results}{8}{subsection.2.4}%
+\contentsline {section}{\numberline {3}Modeling PM10 with SO2 in an air pollution data set}{8}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Data}{8}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Data visualization}{8}{subsection.3.2}%
+\contentsline {subsubsection}{\numberline {3.2.1}Plot design}{9}{subsubsection.3.2.1}%
+\contentsline {subsubsection}{\numberline {3.2.2}Interpretation}{9}{subsubsection.3.2.2}%
+\contentsline {subsection}{\numberline {3.3}Modeling}{9}{subsection.3.3}%
+\contentsline {section}{\numberline {4}Use of artificial intelligence (AI) technologies}{10}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Instructions}{10}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Impact on the assignment score}{11}{subsection.4.2}%
