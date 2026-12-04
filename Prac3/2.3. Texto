@@ -1,0 +1,5 @@
+The units for $\beta_0$, since it's the intercept for the dependent variable, which in this case it's the median for the head of the children, it's mesured in centimeters (cm).
+
+For $\beta$, as the logarithm of Month is bound to be dimensionless, it must have the same units as the Median (cm)
+
+Since our $\epsilon$ is only the difference between the observed and predicted head circumference, it's in centimeters. Therefore $\sigma$ should also be in centimeters.
